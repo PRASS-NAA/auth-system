@@ -15,7 +15,7 @@ export const authMiddleware = async (req,res,next) =>
     try{
         const decoded = jwt.verify(token,config.JWT_SECRET_KEY);
 
-        const user = await userModel.findOne(decoded.id);
+        const user = await userModel.findById(decoded.id);
 
         if(!user)
         {

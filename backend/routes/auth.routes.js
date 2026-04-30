@@ -7,6 +7,8 @@ const authRouter = Router();
 
 authRouter.post("/register", authController.register);
 
-authController/get("/protected", authMiddleware, authController.login);
+authRouter.get("/protected", authController.login);
+
+authRouter.get("/refresh", authController.refreshToken);
 
 export default authRouter;

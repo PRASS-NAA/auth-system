@@ -45,14 +45,17 @@ export const register = async (req,res) =>
         return res.status(400).json({message:'invalid input values', data: Object.values(err.errors).map(e => e.message)});
     }
 
-    const token = jwt.sign({id: newUser._id},config.JWT_SECRET_KEY, {expiresIn: '1h'})
+    const accessToken = jwt.sign({id: newUser._id},config.JWT_SECRET_KEY, {expiresIn: '15m'})
 
-    res.cookie("token", token, {
+    const refreshToken = jwt.sign({id: newUser._id}, config.JWT_SECRET_KEY, { expiresIn: '7d'})
+
+    res.cookie("token", refreshToken, {
         httpOnly: true
     });
+
     return res.status(201).json({
         message: 'User created succesfully !',
-        data: {username: username},
+        data: {username: username, token: accessToken},
     })
 }
 
@@ -75,13 +78,49 @@ export const login = async(req,res) =>
 
     if(userExist.password == crypto.createHash("sha256").update(password).digest("hex"))
     {
-        const token = jwt.sign({id: userExist._id},config.JWT_SECRET_KEY,{expiresIn:'1h'});
+        const refreshToken = jwt.sign({id: userExist._id},config.JWT_SECRET_KEY,{expiresIn:'7d'});
 
-        res.cookie("token",token, {
+        const accessToken = jwt.sign({id: userExist._id},config.JWT_SECRET_KEY,{expiresIn:'15m'});
+
+        res.cookie("token",refreshToken, {
             httpOnly: true
         });
-        return res.status(200).json({message:'User log In successfull ! '})
+        return res.status(200).json({message:'User log In successfull ! ', data:{token: accessToken}});
     }else{
         return res.status(400).json({message:'Invalid Password ! '})
+    }
+}
+
+
+export const refreshToken = (req,res) =>
+{
+    const { token } = req.cookies;
+
+    if(!token){
+        return res.status(403).json({message:"refresh token not found ! "});
+    }
+
+    try{
+        const decoded = jwt.verify(token,config.JWT_SECRET_KEY);
+
+        const accessToken = jwt.sign(
+            {
+                id: decoded.id
+            },
+            config.JWT_SECRET_KEY,
+            {
+                expiresIn: '15m'
+            }
+        )
+
+        const newRefreshToken = jwt.sign({id: decoded.id}, config.JWT_SECRET_KEY, { expiresIn: '7d'});
+
+        res.cookie("token", newRefreshToken, {
+            httpOnly: true
+        })
+
+        return res.status(200).json({message:"token refreshed !", data: {token: accessToken}});
+    }catch(err){
+        return res.status(401).json({message:"refresh token invalid or expired ! "});
     }
 }
