@@ -11,4 +11,6 @@ authRouter.get("/protected", authController.login);
 
 authRouter.get("/refresh", authController.refreshToken);
 
+authRouter.get("/logout", authController.logout);
+
 export default authRouter;
